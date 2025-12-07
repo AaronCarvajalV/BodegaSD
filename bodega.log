@@ -1,0 +1,14 @@
+dic 06, 2025 10:09:53 P. M. main.java.DatabaseManager <init>
+INFO: Database connection established and tables created.
+dic 06, 2025 10:09:53 P. M. main.java.App main
+INFO: Iniciando Bodega 1 en 127.0.0.1:5001
+dic 06, 2025 10:09:53 P. M. main.java.App main
+INFO: Mi sucesor en el anillo es: Nodo 2
+dic 06, 2025 10:09:53 P. M. main.java.DatabaseManager loadInventory
+INFO: Inventory loaded for node 1
+dic 06, 2025 10:09:53 P. M. main.java.DatabaseManager loadInventory
+INFO: Inventory loaded for node 2
+dic 06, 2025 10:09:53 P. M. main.java.DatabaseManager loadInventory
+INFO: Inventory loaded for node 3
+dic 06, 2025 10:09:53 P. M. main.java.BodegaNode <init>
+INFO: Bodega 1 lista en puerto 5001
