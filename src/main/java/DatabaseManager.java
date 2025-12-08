@@ -54,17 +54,17 @@ public class DatabaseManager {
 
     private void createTables() throws SQLException {
         String createInventoryTable = "CREATE TABLE IF NOT EXISTS inventory (" +
-            "node_id INT, " +
-            "product_name VARCHAR(255), " +
-            "quantity INT, " +
-            "PRIMARY KEY (node_id, product_name)" +
-            ")";
+                "node_id INT, " +
+                "product_name VARCHAR(255), " +
+                "quantity INT, " +
+                "PRIMARY KEY (node_id, product_name)" +
+                ")";
 
         String createNodeStateTable = "CREATE TABLE IF NOT EXISTS node_state (" +
-            "node_id INT PRIMARY KEY, " +
-            "is_leader BOOLEAN, " +
-            "vector_clock VARCHAR(1000)" +
-            ")";
+                "node_id INT PRIMARY KEY, " +
+                "is_leader BOOLEAN, " +
+                "vector_clock VARCHAR(1000)" +
+                ")";
 
         try (Statement stmt = connection.createStatement()) {
             stmt.execute(createInventoryTable);
@@ -76,7 +76,8 @@ public class DatabaseManager {
         String deleteOld = "DELETE FROM inventory WHERE node_id = ?";
         String insertNew = "INSERT INTO inventory (node_id, product_name, quantity) VALUES (?, ?, ?)";
 
-        try (PreparedStatement deleteStmt = connection.prepareStatement(deleteOld); PreparedStatement insertStmt = connection.prepareStatement(insertNew)) {
+        try (PreparedStatement deleteStmt = connection.prepareStatement(deleteOld);
+                PreparedStatement insertStmt = connection.prepareStatement(insertNew)) {
 
             deleteStmt.setInt(1, nodeId);
             deleteStmt.executeUpdate();
@@ -115,9 +116,9 @@ public class DatabaseManager {
 
     public void saveNodeState(int nodeId, boolean isLeader, VectorClock vectorClock) {
         String upsert = """
-            MERGE INTO node_state (node_id, is_leader, vector_clock)
-            VALUES (?, ?, ?);
-            """;
+                MERGE INTO node_state (node_id, is_leader, vector_clock)
+                VALUES (?, ?, ?);
+                """;
 
         try (PreparedStatement stmt = connection.prepareStatement(upsert)) {
             stmt.setInt(1, nodeId);
@@ -128,6 +129,32 @@ public class DatabaseManager {
 
         } catch (SQLException e) {
             logger.log(Level.SEVERE, "Error saving node state for node " + nodeId, e);
+        }
+    }
+
+    // Método para recuperar el reloj guardado
+    public void loadVectorClock(int nodeId, VectorClock clock) {
+        String query = "SELECT vector_clock FROM node_state WHERE node_id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            stmt.setInt(1, nodeId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                String clockStr = rs.getString("vector_clock");
+                if (clockStr != null && clockStr.contains("=")) {
+                    // Parsear formato: "{1=5, 2=3, 3=0}"
+                    clockStr = clockStr.replace("{", "").replace("}", "");
+                    String[] entries = clockStr.split(", ");
+                    for (String entry : entries) {
+                        String[] kv = entry.split("=");
+                        int id = Integer.parseInt(kv[0]);
+                        int val = Integer.parseInt(kv[1]);
+                        clock.setClockValue(id, val);
+                    }
+                    logger.info("Reloj recuperado de BD: " + clockStr);
+                }
+            }
+        } catch (SQLException | NumberFormatException e) {
+            logger.log(Level.WARNING, "No se pudo cargar el reloj previo, iniciando en 0.", e);
         }
     }
 

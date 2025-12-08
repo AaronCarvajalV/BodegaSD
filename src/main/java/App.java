@@ -1,113 +1,110 @@
 package main.java;
 
 import java.util.Scanner;
-import java.util.logging.Logger;
 
 public class App {
-    private static final Logger logger = Logger.getLogger(App.class.getName());
-
     public static void main(String[] args) {
         if (args.length < 1) {
-            System.out.println("Uso: java main.java.App <NodeID> (1, 2, o 3)");
+            System.out.println("Uso: java main.java.App <nodeId>");
             return;
         }
 
         int nodeId = Integer.parseInt(args[0]);
-        System.out.println("Iniciando Bodega Node " + nodeId + "...");
-
-        // Cargar configuración
         DatabaseManager dbManager = new DatabaseManager();
 
-        // Configuración de red simulada (Puertos fijos para el demo)
+        // Configuración de la red (3 Nodos)
+        int[] allNodes = {1, 2, 3};
         int port = 5000 + nodeId;
-        int[] allNodes = { 1, 2, 3 }; // IDs de los nodos en la red
 
-        // Configuración del anillo (Sucesor)
-        // Nodo 1 -> 2, Nodo 2 -> 3, Nodo 3 -> 1
+        // Definir el sucesor para el Anillo (1->2, 2->3, 3->1)
         int successorId = (nodeId % 3) + 1;
         NodeInfo successor = new NodeInfo(successorId, "127.0.0.1", 5000 + successorId);
 
         // Instanciar el Nodo
         BodegaNode nodo = new BodegaNode(nodeId, allNodes, port, successor, dbManager);
 
-        // Interfaz de consola simple
+        // [AUTO-ARRANQUE] Esperamos un poco y buscamos líder automáticamente
+        new Thread(() -> {
+            try { Thread.sleep(2000); } catch (Exception e){}
+            System.out.println("\n🔄 [AUTO] Iniciando búsqueda de líder al arrancar...");
+            nodo.startElection();
+        }).start();
+
         Scanner scanner = new Scanner(System.in);
         boolean running = true;
 
         while (running) {
             try {
-                System.out.println("\n--- MENU BODEGA " + nodeId + " ---");
-                System.out.println("1. Ver Estado (Reloj y Líder)");
-                System.out.println("2. [Anillo] Iniciar Elección (Si CGT falla)");
-                System.out.println("3. [DEBUG/TEST] Forzar Acceso Crítico Local (Sin RMI)");
-                System.out.println("4. [P2P] Simular evento local (Tick manual)");
-                System.out.println("5. Ver Inventario");
-                System.out.println("6. Agregar Producto");
-                System.out.println("7. Salir");
-                System.out.print("Seleccione opción: ");
-
+                // MENÚ LIMPIO Y PROFESIONAL
+                System.out.println("\n--- 🏭 MENU BODEGA " + nodeId + " 🏭 ---");
+                System.out.println("1. 📊 Ver Estado (Reloj y Líder)");
+                System.out.println("2. 📦 Ver Inventario (Local y Global)");
+                System.out.println("3. ➕ Agregar Producto (Entrada)");
+                System.out.println("4. 💰 Registrar Venta (Salida)");
+                System.out.println("5. 🚚 Transferir Stock a otra Bodega");
+                System.out.println("6. ❌ Salir");
+                System.out.println("-------------------------------------");
+                // (Opcional oculto) 99. Debug Maekawa Local
+                
+                System.out.print("Seleccione una opción: ");
                 String input = scanner.nextLine();
-                int opcion = Integer.parseInt(input);
+                
+                // Evitar error si dan Enter vacío
+                if (input.trim().isEmpty()) continue;
+                
+                int option = Integer.parseInt(input);
 
-                switch (opcion) {
+                switch (option) {
                     case 1:
                         System.out.println(nodo.getStatus());
                         break;
                     case 2:
-                        nodo.startElection();
+                        nodo.showGlobalInventory();
                         break;
                     case 3:
-                        try {
-                            nodo.iniciarReabastecimientoCritico();
-                        } catch (Exception e) {
-                            System.out.println("Error: " + e.getMessage());
-                        }
+                        System.out.print("Nombre del producto: ");
+                        String prodAdd = scanner.nextLine();
+                        System.out.print("Cantidad a agregar: ");
+                        int qtyAdd = Integer.parseInt(scanner.nextLine());
+                        nodo.addProduct(prodAdd, qtyAdd);
                         break;
                     case 4:
-                        nodo.simulateLocalEvent();
+                        System.out.print("Nombre del producto a vender: ");
+                        String prodSell = scanner.nextLine();
+                        System.out.print("Cantidad a vender: ");
+                        int qtySell = Integer.parseInt(scanner.nextLine());
+                        nodo.sellProduct(prodSell, qtySell);
                         break;
-                    // --- AQUÍ ESTÁ EL CAMBIO PARA EL ERROR ---
                     case 5:
-                        System.out.println("\n--- CONSULTA DE INVENTARIO ---");
-                        System.out.println("1. Ver solo Bodega Local");
-                        System.out.println("2. Ver Inventario Global (Todos)");
-                        System.out.print("Elige opcion: ");
-
-                        try {
-                            int subOpcion = Integer.parseInt(scanner.nextLine());
-                            if (subOpcion == 1) {
-                                nodo.showLocalInventory();
-                            } else if (subOpcion == 2) {
-                                nodo.showGlobalInventory();
-                            } else {
-                                System.out.println("Opción inválida.");
-                            }
-                        } catch (NumberFormatException e) {
-                            System.out.println("Entrada inválida.");
-                        }
+                        System.out.print("ID Bodega destino (1-3): ");
+                        int targetId = Integer.parseInt(scanner.nextLine());
+                        System.out.print("Producto: ");
+                        String prodTrans = scanner.nextLine();
+                        System.out.print("Cantidad: ");
+                        int qtyTrans = Integer.parseInt(scanner.nextLine());
+                        nodo.transferProduct(targetId, prodTrans, qtyTrans);
                         break;
-                    // -----------------------------------------
                     case 6:
-                        System.out.print("Nombre del producto: ");
-                        String prod = scanner.nextLine();
-                        System.out.print("Cantidad inicial: ");
-                        int qty = Integer.parseInt(scanner.nextLine());
-                        nodo.addProduct(prod, qty);
-                        break;
-                    case 7:
+                        System.out.println("Cerrando nodo...");
                         running = false;
-                        dbManager.close();
-                        System.out.println("Saliendo...");
                         System.exit(0);
                         break;
+                        
+                    // Opción Oculta para Debug (por si acaso quieres probar Maekawa sin la oficina)
+                    case 99:
+                        System.out.println("🛠️ [DEBUG] Forzando inicio de Sección Crítica...");
+                        nodo.iniciarReabastecimientoCritico();
+                        break;
+
                     default:
                         System.out.println("Opción no válida.");
                 }
+            } catch (NumberFormatException e) {
+                System.out.println("⚠️ Por favor ingrese un número válido.");
             } catch (Exception e) {
-                System.out.println("Error en el menú: " + e.getMessage());
-                // e.printStackTrace(); // Descomentar para debug
+                System.out.println("❌ Error: " + e.getMessage());
+                e.printStackTrace();
             }
         }
-        scanner.close();
     }
 }

@@ -1,9 +1,8 @@
 package main.java;
+
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
-
-
 
 // Implementación de Relojes Vectoriales para garantizar orden causal
 public class VectorClock implements Serializable {
@@ -23,7 +22,7 @@ public class VectorClock implements Serializable {
         clock.put(myId, clock.get(myId) + 1);
     }
 
-    // Evento de Recepción: Max(Local, Remoto) 
+    // Evento de Recepción: Max(Local, Remoto)
     public synchronized void update(VectorClock incomingClock) {
         for (Integer id : incomingClock.clock.keySet()) {
             int localVal = this.clock.getOrDefault(id, 0);
@@ -31,29 +30,36 @@ public class VectorClock implements Serializable {
             this.clock.put(id, Math.max(localVal, remoteVal));
         }
         // Después de actualizar, incrementamos el propio (regla estándar de VC)
-        tick(); 
+        tick();
     }
 
-    // Regla de Desempate para Maekawa 
+    // Regla de Desempate para Maekawa
     // Retorna true si este reloj es "menor" (ocurrió antes) que el otro.
     // Si son concurrentes, desempatar por ID menor.
     public boolean isPriorityHigh(VectorClock other, int otherId) {
         boolean isLess = true;
         boolean isGreater = false;
-        
+
         for (Integer id : clock.keySet()) {
             int myVal = clock.get(id);
             int otherVal = other.clock.getOrDefault(id, 0);
-            if (myVal > otherVal) isLess = false;
-            if (myVal < otherVal) isGreater = true;
+            if (myVal > otherVal)
+                isLess = false;
+            if (myVal < otherVal)
+                isGreater = true;
         }
 
         if (isLess && isGreater) { // Concurrentes
-            return this.myId < otherId; // Desempate por ID 
+            return this.myId < otherId; // Desempate por ID
         }
         return isLess; // Causalmente anterior
     }
-    
+
+    // En VectorClock.java
+    public void setClockValue(int nodeId, int value) {
+        this.clock.put(nodeId, value);
+    }
+
     @Override
     public String toString() {
         return clock.toString();

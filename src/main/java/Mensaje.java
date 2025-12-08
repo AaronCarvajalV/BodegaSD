@@ -4,15 +4,16 @@ import java.io.Serializable;
 
 public class Mensaje implements Serializable {
     public enum Tipo {
-        STOCK_UPDATE,       // Actualización P2P
-        ELECTION,           // Algoritmo Ring
-        COORDINATOR,        // Nuevo Líder Anunciado
+        STOCK_UPDATE,       // Chisme a toda la red
+        ELECTION,           // Anillo
+        COORDINATOR,        // Nuevo Líder
         MAEKAWA_REQUEST,    // Exclusión Mutua
-        MAEKAWA_VOTE,       // 
-        MAEKAWA_RELEASE,    // 
-        MAEKAWA_INQUIRE     // 
+        MAEKAWA_VOTE,
+        MAEKAWA_RELEASE,
+        MAEKAWA_INQUIRE,
+        TRANSFER_RECEIVE,    // [NUEVO] Recibir transferencia de otro nodo
+        GLOBAL_RESTOCK
     }
-
     public Tipo tipo;
     public int senderId;
     public Object contenido; // Puede ser Stock, ID de elección, etc.
@@ -24,4 +25,5 @@ public class Mensaje implements Serializable {
         this.contenido = contenido;
         this.vectorClock = clock; // Se envía una copia del estado actual
     }
+    
 }
